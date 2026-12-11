@@ -301,6 +301,7 @@ body[data-season="ano-nuevo"] #ambiente .p {
 .abrir { margin-left: auto; text-decoration: none; font-weight: 600; }
 .abrir:hover { text-decoration: underline; }
 .vacio { grid-column: 1 / -1; text-align: center; color: var(--ink-soft); padding: 2.5rem 1rem; }
+.vacio a { color: var(--accent); font-weight: 600; }
 
 .paginas { display: flex; justify-content: center; align-items: center; gap: .3rem; margin-top: 1.4rem; }
 .paginas button {

@@ -26,9 +26,9 @@ docker run -p 5173:5173 -v haikus-datos:/data haikus
 
 - La imagen se basa en `node:24-alpine`, corre como usuario sin privilegios y no instala dependencias.
 - Las pruebas se ejecutan durante la construcción: si fallan, no se genera la imagen.
-- La base de datos vive en el volumen `/data`, así que sobrevive a recrear el contenedor; la primera vez se siembra con `data/semilla.js`.
+- La base de datos vive en el volumen `/data`, así que sobrevive a recrear el contenedor; la primera vez se siembra con `data/semilla.js` (salvo con `HAIKU_SEMILLA=0`).
 - `GET /api/salud` alimenta el `HEALTHCHECK`, y el servidor atiende `SIGTERM` para cerrar la base de datos limpiamente en `docker stop`.
-- Variables: `PORT` (5173), `HOST` (todas las interfaces), `HAIKU_DB` (`/data/haikus.db`).
+- Variables: `PORT` (5173), `HOST` (todas las interfaces), `HAIKU_DB` (`/data/haikus.db`), `HAIKU_SEMILLA` (`0` para empezar con la galería vacía).
 
 ### Publicación automática en Docker Hub
 
@@ -72,7 +72,7 @@ Son heurísticas: aciertan en los casos claros y pueden equivocarse en los ambig
 - **Filtros** combinables: estación, tipo de corte (corte, giro, contradicción), contraste (frío/calor…), sentido (vista, oído…) y recurso métrico (sinalefa, hiato, diptongo, diéresis). Cada filtro muestra cuántos resultados daría con el resto de filtros aplicados.
 - **Paginación** de 9 en 9. Búsqueda, filtros y página viven en la URL: se pueden compartir y el botón Atrás funciona.
 - Elegir una estación aplica su tema. «Analizar ›» abre el haiku en el comprobador, y desde el comprobador «Guardar en la galería» aparece cuando un haiku cumple todo.
-- La primera vez se carga con los haikus originales de `data/semilla.js` (validados uno a uno).
+- Por defecto se carga con los haikus originales de `data/semilla.js` (validados uno a uno). Con `HAIKU_SEMILLA=0` la galería empieza vacía, como en `deploy/docker-compose.yml`.
 
 **Compresión**: no se comprime. Un haiku ocupa unos 55 bytes; deflate y brotli lo agrandan (56-61 B) y con un diccionario sólo se ahorran 5-8 bytes, a cambio de perder el índice de búsqueda.
 

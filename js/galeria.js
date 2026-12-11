@@ -118,7 +118,9 @@
         : '';
       $('#haikus').innerHTML = d.items.length
         ? d.items.map(tarjeta).join('')
-        : `<p class="vacio">Ningún haiku coincide${hayFiltros() ? '. Prueba con otras palabras o quita algún filtro.' : '.'}</p>`;
+        : hayFiltros()
+          ? '<p class="vacio">Ningún haiku coincide. Prueba con otras palabras o quita algún filtro.</p>'
+          : '<p class="vacio">Todavía no hay haikus. <a href="index.html">Escribe el primero en el comprobador</a>: si cumple todos los criterios, podrás guardarlo aquí.</p>';
       pintarPaginas(d.pagina, d.paginas);
     } catch (e) {
       $('#haikus').innerHTML = '<p class="vacio">No se pudo cargar la galería. ¿Está en marcha el servidor (<code>node server.js</code>)?</p>';

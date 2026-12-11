@@ -6,6 +6,7 @@
  *   PORT=8080 node server.js  → otro puerto
  *   HAIKU_DB=ruta.db          → otra base de datos
  *   HOST=0.0.0.0              → interfaz en la que escucha (por defecto, todas)
+ *   HAIKU_SEMILLA=0           → no cargar los haikus de ejemplo (galería vacía)
  *
  * API
  *   GET  /api/haikus?q=&estacion=&corte=&contraste=&sentido=&recurso=&pagina=1&por=9
@@ -30,6 +31,8 @@ const ROOT = __dirname;
 const PORT = Number(process.env.PORT) || 5173;
 const HOST = process.env.HOST || undefined; // sin valor: todas las interfaces (lo que necesita un contenedor)
 const DB_PATH = process.env.HAIKU_DB || path.join(ROOT, 'data', 'haikus.db');
+// Los haikus de ejemplo se cargan salvo que se desactive (0, no, false, off).
+const SEMBRAR = !/^(0|no|false|off)$/i.test(process.env.HAIKU_SEMILLA || '');
 const FACETAS = ['corte', 'contraste', 'sentido', 'recurso'];
 const POR_DEFECTO = 9, MAX_POR = 48;
 
@@ -221,9 +224,13 @@ function crearServidor(db) {
 
 if (require.main === module) {
   const db = abrirDB(DB_PATH);
-  const s = sembrar(db, require('./data/semilla.js'));
-  if (s.creados) console.log(`Semilla: ${s.creados} haikus añadidos.`);
-  s.invalidos.forEach((x) => console.warn(`Semilla descartada: ${JSON.stringify(x.texto)} → ${x.fallos.join('; ')}`));
+  if (SEMBRAR) {
+    const s = sembrar(db, require('./data/semilla.js'));
+    if (s.creados) console.log(`Semilla: ${s.creados} haikus añadidos.`);
+    s.invalidos.forEach((x) => console.warn(`Semilla descartada: ${JSON.stringify(x.texto)} → ${x.fallos.join('; ')}`));
+  } else {
+    console.log('Semilla desactivada (HAIKU_SEMILLA=0).');
+  }
   const servidor = crearServidor(db).listen(PORT, HOST, () => console.log(`Comprobador y galería en http://localhost:${PORT}`));
 
   // Parada ordenada (docker stop envía SIGTERM; como PID 1, Node no lo atiende por sí solo):

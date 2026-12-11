@@ -14,6 +14,7 @@ services:
     restart: unless-stopped
     environment:
       - TZ=America/Guayaquil
+      - HAIKU_SEMILLA=0   # galería vacía: sin los haikus de ejemplo
     ports:
       - "5173:5173"
     volumes:
