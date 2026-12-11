@@ -23,6 +23,7 @@
 
 const http = require('node:http');
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 const { evaluar } = require('./js/evaluar.js');
@@ -171,6 +172,20 @@ function listar(db, p) {
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml' };
 const PUBLICO = /^\/(?:[\w-]+\.html|css\/[\w-]+\.css|js\/[\w-]+\.js)$/; // nada de data/, test/ ni server.js
 
+/*
+ * Caché: las páginas enlazan CSS/JS con «?v=<huella del contenido>». Así un despliegue
+ * nuevo cambia las URL y ni Cloudflare ni el navegador sirven archivos viejos.
+ * El HTML no se guarda en caché; los recursos con la versión vigente, un año.
+ */
+const ENLACE = /(\s(?:src|href)=")((?:css\/[\w-]+\.css|js\/[\w-]+\.js))"/g;
+function version() {
+  const h = crypto.createHash('sha256');
+  for (const dir of ['css', 'js']) {
+    for (const f of fs.readdirSync(path.join(ROOT, dir)).sort()) h.update(f).update(fs.readFileSync(path.join(ROOT, dir, f)));
+  }
+  return h.digest('hex').slice(0, 10);
+}
+
 function json(res, status, body) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(body));
@@ -212,7 +227,15 @@ function crearServidor(db) {
       if (!PUBLICO.test(ruta)) { res.writeHead(404); return res.end('No encontrado'); }
       fs.readFile(path.join(ROOT, ruta), (err, datos) => {
         if (err) { res.writeHead(404); return res.end('No encontrado'); }
-        res.writeHead(200, { 'Content-Type': TIPOS[path.extname(ruta)] || 'application/octet-stream' });
+        const ext = path.extname(ruta);
+        let cache = 'no-cache';
+        if (ext === '.html') {
+          const v = version();
+          datos = Buffer.from(datos.toString('utf8').replace(ENLACE, (_, a, ref) => `${a}${ref}?v=${v}"`));
+        } else if (url.searchParams.get('v') === version()) {
+          cache = 'public, max-age=31536000, immutable';
+        }
+        res.writeHead(200, { 'Content-Type': TIPOS[ext] || 'application/octet-stream', 'Cache-Control': cache });
         res.end(req.method === 'HEAD' ? undefined : datos);
       });
     } catch (e) {
