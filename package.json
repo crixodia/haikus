@@ -1,0 +1,15 @@
+{
+  "name": "haikus",
+  "version": "1.0.0",
+  "description": "Comprobador de haikus en español (5·7·5, sinalefas, hiatos, lectura poética por reglas) y galería con SQLite.",
+  "private": true,
+  "license": "UNLICENSED",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/silabas.test.js && node test/poetica.test.js && node test/galeria.test.js"
+  }
+}

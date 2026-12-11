@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Galería de haikus</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <div id="ambiente" aria-hidden="true"></div>
+  <header class="top">
+    <span class="hanko" id="hanko" aria-hidden="true">句</span>
+    <h1>Galería de haikus</h1>
+    <nav class="nav"><a href="index.html">Comprobador</a><a href="galeria.html" aria-current="page">Galería</a></nav>
+  </header>
+
+  <main class="galeria">
+    <section class="panel buscador" aria-label="Buscar y filtrar">
+      <input type="search" id="q" class="q" placeholder="Buscar palabras… (con o sin tildes)" aria-label="Buscar por palabras clave" autocomplete="off">
+      <div class="filtros" id="filtros"></div>
+    </section>
+
+    <p class="meta" id="meta" aria-live="polite"></p>
+    <div class="haikus" id="haikus"></div>
+    <nav class="paginas" id="paginas" aria-label="Páginas"></nav>
+  </main>
+
+  <footer class="foot">
+    Todos cumplen 5·7·5 y los cinco criterios de la lectura poética, y ninguno se repite. Añade los tuyos desde el comprobador.
+  </footer>
+
+  <script src="js/tema.js"></script>
+  <script src="js/galeria.js"></script>
+</body>
+</html>

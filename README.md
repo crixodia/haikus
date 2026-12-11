@@ -1,0 +1,78 @@
+# Comprobador y galería de haikus
+
+Sin dependencias ni IA: todo se calcula con reglas. Requiere Node 22.13 o superior (usa `node:sqlite`).
+
+```powershell
+node server.js
+```
+
+Abre http://localhost:5173. El comprobador también funciona abriendo `index.html` directamente, pero la galería necesita el servidor.
+
+### Con Docker
+
+```powershell
+docker compose up --build
+```
+
+O sin Compose:
+
+```powershell
+docker build -t haikus .
+```
+
+```powershell
+docker run -p 5173:5173 -v haikus-datos:/data haikus
+```
+
+- La imagen se basa en `node:24-alpine`, corre como usuario sin privilegios y no instala dependencias.
+- Las pruebas se ejecutan durante la construcción: si fallan, no se genera la imagen.
+- La base de datos vive en el volumen `/data`, así que sobrevive a recrear el contenedor; la primera vez se siembra con `data/semilla.js`.
+- `GET /api/salud` alimenta el `HEALTHCHECK`, y el servidor atiende `SIGTERM` para cerrar la base de datos limpiamente en `docker stop`.
+- Variables: `PORT` (5173), `HOST` (todas las interfaces), `HAIKU_DB` (`/data/haikus.db`).
+
+## Qué comprueba
+
+**Métrica** — `js/silabas.js`
+- Tres versos de 5, 7 y 5 sílabas (las líneas vacías se ignoran).
+- Diptongos y triptongos (`ciu-dad`, `buey`, `a-ve-ri-guáis`), hiatos (`po-e-ta`, `pa-ís`, `bú-ho`), «h» intercalada (`prohi-bi-do`), «u» muda de que/qui/gue/gui, «güe/güi», «y» vocal (`hoy`, `rey`, `y`).
+- Sinalefas entre palabras (`vie-jo‿es-tan-que`), también con h muda (`oh‿al-ma`). No se aplican por defecto tras pausa fuerte (. ; : ! ? —), ante «hie-/hue-» ni si juntarían más de tres vocales. Cada sinalefa se puede hacer o deshacer con un clic.
+- Diéresis poética escribiendo `ü`/`ï` (`sü-a-ve`).
+- Modo *métrico* opcional con la ley del acento final (aguda +1, esdrújula −1).
+
+**Lectura poética** — `js/poetica.js`
+- **Estación (kigo)**: diccionario de palabras por estación; avisa si mezclas estaciones.
+- **Corte y contraste**: pausas marcadas (— : ; punto), giros («pero», «de pronto»), negación en el último verso, exclamaciones («¡zas!») y pares de opuestos que crean contradicción (frío/calor, luz/sombra, quietud/movimiento…).
+- **Coherencia**: una sola estación, versos que no acaban en artículo o preposición, sin repeticiones.
+- **Imagen concreta**: señala abstracciones («alma», «tristeza»), juicios («hermoso», «triste») y comparaciones con «como»; lista los sentidos presentes.
+- **Momento presente**: detecta pretéritos, futuros y palabras de recuerdo («ayer», «recuerdo»).
+- **Rima y voz** (complementario): rima consonante o asonante entre versos y uso de la primera persona.
+
+Son heurísticas: aciertan en los casos claros y pueden equivocarse en los ambiguos. Los diccionarios están al principio de `js/poetica.js` y se pueden ampliar.
+
+## Galería — `galeria.html`, `server.js`
+
+- Sólo admite haikus que cumplen **todo**: 3 versos de 5·7·5, los cinco criterios poéticos y sin rima consonante. El servidor lo valida con el mismo código que el navegador (`js/evaluar.js`).
+- **Sin repetidos**: cada haiku tiene una huella (texto sin tildes, mayúsculas, signos ni espacios extra) con restricción `UNIQUE`; «Nieve en el techo.» y «nieve en el techo» son el mismo.
+- **SQLite** en `data/haikus.db`: tabla `haikus`, tabla `etiquetas` (faceta/valor) e índice **FTS5** para buscar por palabras sin distinguir tildes y por prefijo («hoj» encuentra «hojas»).
+- **Filtros** combinables: estación, tipo de corte (corte, giro, contradicción), contraste (frío/calor…), sentido (vista, oído…) y recurso métrico (sinalefa, hiato, diptongo, diéresis). Cada filtro muestra cuántos resultados daría con el resto de filtros aplicados.
+- **Paginación** de 9 en 9. Búsqueda, filtros y página viven en la URL: se pueden compartir y el botón Atrás funciona.
+- Elegir una estación aplica su tema. «Analizar ›» abre el haiku en el comprobador, y desde el comprobador «Guardar en la galería» aparece cuando un haiku cumple todo.
+- La primera vez se carga con los haikus originales de `data/semilla.js` (validados uno a uno).
+
+**Compresión**: no se comprime. Un haiku ocupa unos 55 bytes; deflate y brotli lo agrandan (56-61 B) y con un diccionario sólo se ahorran 5-8 bytes, a cambio de perder el índice de búsqueda.
+
+**API**: `GET /api/haikus?q=&estacion=&corte=&contraste=&sentido=&recurso=&pagina=&por=` y `POST /api/haikus {"texto": "..."}` (201 creado, 409 repetido, 422 no cumple).
+
+## Pruebas
+
+```powershell
+node test/silabas.test.js
+```
+
+```powershell
+node test/poetica.test.js
+```
+
+```powershell
+node test/galeria.test.js
+```

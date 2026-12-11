@@ -1,0 +1,8 @@
+# Base de datos local (se regenera desde data/semilla.js)
+data/*.db
+data/*.db-*
+
+node_modules/
+.claude/
+.DS_Store
+Thumbs.db

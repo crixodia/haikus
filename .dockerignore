@@ -1,0 +1,11 @@
+# Sólo entra lo que el Dockerfile copia explícitamente; esto evita enviar el resto al contexto.
+.git
+.gitignore
+.claude
+node_modules
+data/*.db
+data/*.db-*
+Dockerfile
+compose.yaml
+.dockerignore
+README.md

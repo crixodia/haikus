@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comprobador de haikus</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <div id="ambiente" aria-hidden="true"></div>
+  <header class="top">
+    <span class="hanko" id="hanko" aria-hidden="true">句</span>
+    <h1>Comprobador de haikus</h1>
+    <nav class="nav"><a href="index.html" aria-current="page">Comprobador</a><a href="galeria.html">Galería</a></nav>
+  </header>
+
+  <main class="layout">
+    <section class="panel compose" aria-labelledby="t-compose">
+      <h2 id="t-compose">Tu haiku</h2>
+      <textarea id="haiku" rows="4" spellcheck="false" aria-label="Haiku, un verso por línea" placeholder="Un verso por línea…"></textarea>
+      <p class="examples"><button type="button" id="ex-next" class="ex-next">↻ Otro ejemplo</button><span id="ex-hint" class="ex-hint" aria-live="polite"></span></p>
+
+      <div class="seg" role="radiogroup" aria-label="Forma de contar">
+        <label title="Sílabas reales con sinalefa; lo habitual en el haiku"><input type="radio" name="mode" value="fonologico" checked><span>Fonológica</span></label>
+        <label title="Añade la ley del acento final: aguda +1, esdrújula −1"><input type="radio" name="mode" value="metrico"><span>Métrica</span></label>
+      </div>
+
+      <div id="summary" class="summary" aria-live="polite"></div>
+    </section>
+
+    <section class="panel metrics" aria-labelledby="t-metrics">
+      <h2 id="t-metrics">Sílabas</h2>
+      <div id="verses"></div>
+      <p class="legend"><span class="lig on">‿</span> sinalefa (clic para alternar) · <span class="sep hiato">|</span> hiato · <span class="dip">ue</span> diptongo · <b class="ton">ton</b> tónica</p>
+    </section>
+
+    <section class="panel poetica" aria-labelledby="t-poetica">
+      <div class="poetica-head">
+        <h2 id="t-poetica">Lectura poética</h2>
+        <span id="poetica-score" class="score-pill"></span>
+        <button type="button" id="guardar" class="btn-guardar" hidden>Guardar en la galería</button>
+        <span id="guardar-msg" class="guardar-msg" aria-live="polite"></span>
+      </div>
+      <div id="poetica" class="cards" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    Silabeo según la RAE (fuerza un hiato con «ü» o «ï»). La lectura poética se hace por reglas y es orientativa.
+  </footer>
+
+  <script src="js/silabas.js"></script>
+  <script src="js/poetica.js"></script>
+  <script src="js/evaluar.js"></script>
+  <script src="js/tema.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
