@@ -2,7 +2,9 @@
  * poetica.js — Lectura poética del haiku por reglas (sin IA).
  *
  * Criterios:
- *  1. Estación (kigo): diccionario de palabras de estación.
+ *  1. Estación (kigo): diccionario de palabras de estación comparadas por familia (raíz),
+ *     con pesos: un kigo claro fija la estación; palabras de ambiente («cálido», «lluvia»)
+ *     suman pistas y permiten deducir una estación implícita.
  *  2. Corte y contraste (kireji): pausas marcadas, giros («pero», «de pronto»),
  *     negación final y pares de opuestos (contradicción: nieve/hierve, luz/sombra…).
  *  3. Coherencia: una sola estación, versos que no acaban en artículo o preposición,
@@ -14,7 +16,7 @@
  *
  * Son heurísticas: aciertan en los casos claros y pueden equivocarse en los ambiguos.
  *
- * Sintaxis de los términos: «palabra» admite plural (-s/-es); «raíz*» admite cualquier final.
+ * Sintaxis de los términos (salvo estación): «palabra» admite plural (-s/-es); «raíz*» admite cualquier final.
  */
 (function (root) {
   'use strict';
@@ -23,33 +25,86 @@
 
   /* ---------- Léxico ---------- */
 
+  /*
+   * Palabras de estación. Cada término se compara por familia de palabras (raíz):
+   * «calido» reconoce cálido, cálida, cálidos, calidez, calidísimo o cálidamente.
+   * Sintaxis: «palabra» (familia), «raíz*» (cualquier final), «=palabra» (sólo esa forma
+   * y su plural, para evitar choques como helado/helada). Admite expresiones de varias palabras.
+   * Peso: 1 = kigo claro (por defecto); [término, peso] para palabras que sólo sugieren la estación.
+   */
   const KIGO = {
     primavera: [
-      'primavera*', 'cerezo*', 'sakura', 'almendro*', 'en flor', 'florec*', 'floraci*', 'capullo*',
-      'brote*', 'retoño*', 'golondrina*', 'mariposa*', 'abeja*', 'ruiseñor*', 'nido*', 'polen',
-      'deshielo', 'marzo', 'abril', 'mayo', 'lila', 'azahar*', 'amapola*', 'tulipan*', 'glicina*',
-      'rana', 'renacuajo*', 'violeta', 'cordero*', 'alondra*', 'ciruelo*', 'pascua*'
+      'primavera', 'primaveral', 'cerezo', 'sakura', 'almendro', 'en flor', 'florec*', 'floraci*',
+      'capullo', 'brote', 'retoño', 'golondrina', 'mariposa', 'abeja', 'ruiseñor', ['nido', .7], 'polen',
+      'deshielo', 'marzo', 'abril', 'mayo', ['lila', .5], 'azahar', 'amapola', 'tulipan', 'glicina',
+      ['rana', .7], 'renacuajo', ['violeta', .5], ['cordero', .6], 'alondra', 'ciruelo', ['pascua', .6],
+      'germin*', ['siembra', .7], ['sembrar', .7], 'lirio', 'margarita', ['retama', .5]
     ],
     verano: [
-      'verano*', 'estival*', 'estio', 'cigarra*', 'chicharra*', 'grillo*', 'luciernaga*', 'canicula',
-      'bochorno*', 'calor', 'siesta*', 'sandia*', 'playa*', 'sudor', 'junio', 'julio', 'agosto',
-      'mosquito*', 'abanico*', 'girasol*', 'siega*', 'segador*', 'trigal*', 'medusa*', 'helado',
-      'loto*', 'luna de agosto'
+      'verano', 'veraniego', 'estival', 'estio', 'cigarra', 'chicharra', 'grillo', 'luciernaga', 'canicula',
+      'bochorno', 'bochornoso', ['calor', .8], ['caluros*', .8], ['siesta', .5], 'sandia', ['playa', .6],
+      ['sudor', .5], ['sudar', .5], ['sudad*', .5], 'junio', 'julio', 'agosto', ['mosquito', .8], ['abanico', .7], 'girasol',
+      'siega', '=segador', 'trigal', 'medusa', ['=helado', .7], '=loto', 'luna de agosto', ['=sombrilla', .7],
+      ['bañista', .8], ['vacaciones', .5], ['tormenta de verano', 1], ['sequia', .4], ['bronceado', .7]
     ],
     'otoño': [
-      'otoño*', 'otoñal*', 'hojarasca', 'hoja seca', 'hojas secas', 'hoja caida', 'hojas caidas',
-      'castaña*', 'vendimia*', 'uva', 'niebla*', 'grulla*', 'septiembre', 'octubre', 'noviembre',
-      'crisantemo*', 'seta', 'calabaza*', 'membrillo*', 'espantapajaro*', 'arce*', 'granada',
-      'luna llena', 'luna de cosecha', 'cosecha*', 'bellota*', 'tordo*', 'caqui*'
+      'otoño', 'otoñal', 'hojarasca', 'hoja seca', 'hoja caida', 'hoja amarilla', 'hoja roja',
+      'castaña', 'vendimia', ['uva', .7], ['niebla', .8], 'grulla', 'septiembre', 'octubre', 'noviembre',
+      'crisantemo', ['=seta', .8], 'calabaza', 'membrillo', 'espantapajaros', ['=arce', .7], ['granada', .6],
+      'luna llena', 'luna de cosecha', 'cosecha', 'bellota', 'tordo', 'caqui', ['marchit*', .5],
+      ['hongo', .6], ['ganso', .5], ['nuez', .6], ['avellana', .6]
     ],
     invierno: [
-      'invierno*', 'invernal*', 'nieve*', 'nevad*', 'nieva', 'escarcha*', 'helada*', 'hielo*',
-      'frio', 'fria', 'diciembre', 'enero', 'febrero', 'chimenea*', 'brasero*', 'copo*', 'carambano*',
-      'ventisca*', 'bufanda*', 'lumbre*', 'granizo*', 'rama desnuda', 'ramas desnudas',
-      'arbol desnudo', 'arboles desnudos', 'aliento blanco', 'estufa*'
+      'invierno', 'invernal', 'nieve', 'nevad*', 'nevar', 'nevaba', 'nevando', 'nieva', 'escarch*',
+      '=helada', 'helar', 'hiela', 'hielo', 'congelad*', ['frio', .7], ['gelido', .8], 'diciembre', 'enero', 'febrero',
+      ['chimenea', .6], 'brasero', ['=copo', .8], 'carambano', 'ventisca', ['bufanda', .8], ['lumbre', .6],
+      ['granizo', .7], 'rama desnuda', 'arbol desnudo', 'aliento blanco', ['estufa', .7], ['abrigo', .5],
+      ['guante', .5], ['manta', .4], ['tirit*', .7], ['escalofrio', .4], ['hoguera', .4]
     ],
     'año nuevo': ['año nuevo', 'nochevieja', 'primer dia del año', 'campanadas', 'uvas de la suerte']
   };
+
+  // Palabras de ambiente que reparten su peso entre estaciones: sólo suman pistas.
+  const AMBIENTE = [
+    ['calido', { verano: .6, primavera: .2 }],
+    ['tibio', { primavera: .5, 'otoño': .2 }],
+    ['templad*', { primavera: .4, 'otoño': .3 }],
+    ['fresco', { 'otoño': .3, primavera: .2 }],
+    ['flor', { primavera: .5 }],
+    ['florido', { primavera: .6 }],
+    ['lluvia', { primavera: .3, 'otoño': .3 }],
+    ['llovizna', { primavera: .3, 'otoño': .3 }],
+    ['tormenta', { verano: .4 }],
+    ['trueno', { verano: .4 }],
+    ['brisa', { verano: .3, primavera: .3 }],
+    ['viento', { 'otoño': .3, invierno: .2 }],
+    ['=luna', { 'otoño': .3 }],
+    ['ola', { verano: .3 }],
+    ['=sed', { verano: .4 }],
+    ['migra*', { 'otoño': .3, primavera: .3 }],
+    ['hoja', { 'otoño': .2 }],
+    ['desnudo', { invierno: .3 }],
+    ['nubarron', { verano: .3 }]
+  ];
+
+  /*
+   * Raíz de una palabra (ya sin tildes y en minúsculas): quita adverbio en -mente, plural,
+   * diminutivo o superlativo, sustantivos derivados (-ez, -eza, -ura, -or) y la vocal de género.
+   * No busca precisión lingüística, sino que las formas de una misma familia coincidan.
+   */
+  function raiz(w) {
+    const cut = (re, min, rep = '') => {
+      const m = w.match(re);
+      if (m && w.length - m[0].length >= min) { w = w.slice(0, w.length - m[0].length) + rep; return true; }
+      return false;
+    };
+    cut(/mente$/, 4);
+    if (!cut(/ces$/, 2, 'z') && !(/[lrndzjy]es$/.test(w) && cut(/es$/, 3))) cut(/s$/, 3);
+    if (cut(/(?:ecit|cit|it|ill|isim)[oa]$/, 3)) w = w.replace(/qu$/, 'c').replace(/gu$/, 'g');
+    else cut(/(?:ez|eza|ura|or)$/, 4);
+    cut(/[aeo]$/, 3);
+    return w;
+  }
 
   // Pares de opuestos: [lado A, lado B, nombre del contraste].
   const OPPOSITES = [
@@ -178,21 +233,89 @@
 
   /* ---------- Criterios ---------- */
 
+  /* ---------- Estación: familias de palabras y pesos ---------- */
+
+  // Cada término se compila a una lista de comparadores, uno por palabra.
+  function pieza(word) {
+    if (word.endsWith('*')) { const v = word.slice(0, -1); return (t) => t.w.startsWith(v); }
+    if (word.startsWith('=')) { const v = word.slice(1); return (t) => t.w === v || t.w === v + 's' || t.w === v + 'es'; }
+    const r = raiz(word);
+    return (t) => t.r === r;
+  }
+
+  // Léxico unificado: [{ term, piezas, pesos: { estación: peso } }].
+  const LEXICO = (() => {
+    const out = [];
+    const add = (term, pesos) => out.push({ term, pesos, piezas: strip(term).split(/\s+/).map(pieza) });
+    for (const [season, list] of Object.entries(KIGO)) {
+      for (const e of list) Array.isArray(e) ? add(e[0], { [season]: e[1] }) : add(e, { [season]: 1 });
+    }
+    for (const [term, pesos] of AMBIENTE) add(term, pesos);
+    return out;
+  })();
+
+  const CLARO = 1;     // puntuación a partir de la cual la estación es clara
+  const PISTA = 0.5;   // mínimo para deducir una estación implícita
+  const EJEMPLOS = { primavera: '«cerezo», «golondrina»', verano: '«cigarra», «canícula»', 'otoño': '«hojarasca», «grulla»', invierno: '«escarcha», «ventisca»', 'año nuevo': '«nochevieja», «campanadas»' };
+
+  // Busca las palabras de estación; cada palabra del texto cuenta una sola vez
+  // (gana la expresión más larga: «hojas secas» antes que «hojas»).
+  function senales(ctx) {
+    const toks = ctx.tokens;
+    for (const t of toks) if (t.r === undefined) t.r = raiz(t.w);
+    const cands = [];
+    for (const e of LEXICO) {
+      const n = e.piezas.length;
+      for (let i = 0; i + n <= toks.length; i++) {
+        if (e.piezas.every((p, k) => p(toks[i + k]))) {
+          const a = toks[i], b = toks[i + n - 1];
+          cands.push({ start: i, len: n, e, word: ctx.orig.slice(a.index, b.index + b.o.length).replace(/\s+/g, ' ') });
+        }
+      }
+    }
+    const peso = (c) => Math.max(...Object.values(c.e.pesos));
+    cands.sort((x, y) => x.start - y.start || y.len - x.len || peso(y) - peso(x));
+    const hits = [];
+    let hasta = -1;
+    for (const c of cands) if (c.start > hasta) { hits.push(c); hasta = c.start + c.len - 1; }
+    return hits;
+  }
+
   function estacion(ctx) {
-    const bySeason = {};
-    for (const [season, terms] of Object.entries(KIGO)) {
-      const hits = find(ctx, terms);
-      if (hits.length) bySeason[season] = hits.map((h) => h.word);
+    const por = {};
+    for (const h of senales(ctx)) {
+      for (const [season, w] of Object.entries(h.e.pesos)) {
+        const s = por[season] || (por[season] = { season, score: 0, terms: new Set(), words: [], fuertes: [] });
+        if (s.terms.has(h.e.term)) continue;   // repetir una palabra no suma más
+        s.terms.add(h.e.term);
+        s.score += w;
+        s.words.push(h.word);
+        if (w >= CLARO) s.fuertes.push(h.word);
+      }
     }
-    const seasons = Object.keys(bySeason);
-    const chips = seasons.map((s) => ({ season: s, words: bySeason[s] }));
-    if (seasons.length === 1) {
-      return { status: 'ok', verdict: `Estación: ${seasons[0]}.`, seasons: chips, items: [{ status: 'ok', text: `Kigo encontrado: ${bySeason[seasons[0]].map(q).join(', ')}.` }] };
+    const rank = Object.values(por).sort((a, b) => b.score - a.score);
+    const [top, sec] = rank;
+    const chip = (s) => ({ season: s.season, words: s.words, pistas: s.words.filter((w) => !s.fuertes.includes(w)), score: Math.round(s.score * 100) / 100 });
+    const lista = (ws) => ws.map(q).join(', ');
+    const base = { season: null, fuerza: null, mezcla: false, puntos: rank.map(chip) };
+
+    if (!top || top.score < PISTA) {
+      const pistas = rank.flatMap((s) => s.words).filter((w, i, a) => a.indexOf(w) === i);
+      return Object.assign(base, { status: 'warn', verdict: 'No se detecta estación.', seasons: [], items: [{ status: 'warn', text: (pistas.length ? `Hay pistas débiles (${lista(pistas)}), pero no bastan para situar el poema. ` : 'No hay ninguna palabra de estación del diccionario. ') + 'Añade un kigo (p. ej. «escarcha», «cigarra», «hojarasca», «cerezo»).' }] });
     }
-    if (seasons.length > 1) {
-      return { status: 'bad', verdict: 'Mezcla varias estaciones.', seasons: chips, items: [{ status: 'bad', text: `Hay palabras de ${seasons.join(' y ')}: el haiku suele anclarse en una sola estación.` }] };
+    if (sec && top.score >= CLARO && sec.score >= CLARO) {
+      const mezcla = rank.filter((s) => s.score >= CLARO);
+      return Object.assign(base, { mezcla: true, status: 'bad', verdict: 'Mezcla varias estaciones.', seasons: mezcla.map(chip), items: [{ status: 'bad', text: `Hay palabras de ${mezcla.map((s) => s.season).join(' y ')}: el haiku suele anclarse en una sola estación.` }] });
     }
-    return { status: 'warn', verdict: 'No se detecta estación.', seasons: [], items: [{ status: 'warn', text: 'No hay ninguna palabra de estación del diccionario. Si la estación es implícita, puede que no la reconozca; si no la hay, añade un kigo (p. ej. «escarcha», «cigarra», «hojarasca», «cerezo»).' }] };
+    if (sec && sec.score >= PISTA && sec.score >= 0.75 * top.score) {
+      return Object.assign(base, { status: 'warn', verdict: `Estación ambigua: ${top.season} o ${sec.season}.`, seasons: [chip(top), chip(sec)], items: [{ status: 'warn', text: `Las pistas se reparten entre ${top.season} (${lista(top.words)}) y ${sec.season} (${lista(sec.words)}). Un kigo claro la decidiría.` }] });
+    }
+    if (top.score >= CLARO) {
+      return Object.assign(base, { season: top.season, fuerza: 'clara', status: 'ok', verdict: `Estación: ${top.season}.`, seasons: [chip(top)], items: [{ status: 'ok', text: top.fuertes.length
+        ? `Kigo encontrado: ${lista(top.fuertes)}.` + (top.words.length > top.fuertes.length ? ` También la sugieren: ${lista(top.words.filter((w) => !top.fuertes.includes(w)))}.` : '')
+        : `Varias pistas de ${top.season} suman una estación clara: ${lista(top.words)}.` }] });
+    }
+    return Object.assign(base, { season: top.season, fuerza: 'implícita', status: 'ok', verdict: `Estación: ${top.season} (implícita).`, seasons: [chip(top)], items: [{ status: 'warn', text: `No hay un kigo claro; la estación se deduce de ${lista(top.words)}. Un kigo explícito (p. ej. ${EJEMPLOS[top.season]}) la fijaría.` }] });
   }
 
   function contrastes(ctx) {
@@ -253,11 +376,11 @@
     let status = 'ok';
     const worse = (s) => { if (s === 'bad' || (s === 'warn' && status === 'ok')) status = s; };
 
-    if (est.seasons.length > 1) {
+    if (est.mezcla) {
       worse('bad');
       items.push({ status: 'bad', text: `Estaciones en conflicto: ${est.seasons.map((s) => `${s.season} (${s.words.map(q).join(', ')})`).join(' / ')}.` });
     } else {
-      items.push({ status: 'ok', text: est.seasons.length ? 'Una sola estación en todo el poema.' : 'Sin estaciones en conflicto.' });
+      items.push({ status: 'ok', text: est.season ? 'Una sola estación en todo el poema.' : 'Sin estaciones en conflicto.' });
     }
 
     let dangling = 0;
@@ -404,7 +527,7 @@
     // Rasgos estructurados para filtrar (la galería los guarda como etiquetas).
     const [cEst, cCorte, , cImg] = criteria;
     const facets = {
-      estacion: cEst.seasons.map((x) => x.season),
+      estacion: cEst.season ? [cEst.season] : [],
       corte: cCorte.types,
       contraste: cCorte.contrasts.map((x) => x.label),
       sentido: cImg.senses
@@ -412,7 +535,7 @@
     return { criteria, extra, facets, score: { ok, total: criteria.length } };
   }
 
-  const api = { analyze, verbTime, KIGO };
+  const api = { analyze, verbTime, raiz, KIGO, AMBIENTE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Poetica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

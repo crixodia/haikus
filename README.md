@@ -55,7 +55,7 @@ Sin ellos, el workflow construye y prueba la imagen pero no la sube.
 - Modo *métrico* opcional con la ley del acento final (aguda +1, esdrújula −1).
 
 **Lectura poética** — `js/poetica.js`
-- **Estación (kigo)**: diccionario de palabras por estación; avisa si mezclas estaciones.
+- **Estación (kigo)**: diccionario de palabras por estación comparadas por familia (raíz): «cálido» reconoce cálida, calidez o calidísimo. Cada palabra tiene un peso: un kigo claro (1) fija la estación; las de ambiente («cálido», «lluvia», «tibio») suman pistas y permiten deducir una estación implícita. Avisa si la estación es ambigua o si mezclas dos kigo de estaciones distintas.
 - **Corte y contraste**: pausas marcadas (— : ; punto), giros («pero», «de pronto»), negación en el último verso, exclamaciones («¡zas!») y pares de opuestos que crean contradicción (frío/calor, luz/sombra, quietud/movimiento…).
 - **Coherencia**: una sola estación, versos que no acaban en artículo o preposición, sin repeticiones.
 - **Imagen concreta**: señala abstracciones («alma», «tristeza»), juicios («hermoso», «triste») y comparaciones con «como»; lista los sentidos presentes.

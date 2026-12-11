@@ -111,7 +111,7 @@
 
   function cardHtml(c, extra) {
     const seasons = (c.seasons || []).map((s) =>
-      `<p class="chips"><span class="season s-${esc(s.season.replace(/\s/g, '-'))}">${esc(s.season)}</span> ${s.words.map((w) => `<span class="chip">${esc(w)}</span>`).join(' ')}</p>`).join('');
+      `<p class="chips"><span class="season s-${esc(s.season.replace(/\s/g, '-'))}">${esc(s.season)}</span> ${s.words.map((w) => (s.pistas || []).includes(w) ? `<span class="chip pista" title="Pista de estación: sugiere, pero no fija la estación">${esc(w)}</span>` : `<span class="chip">${esc(w)}</span>`).join(' ')}</p>`).join('');
     // Sólo se detalla lo que hay que revisar; lo que cumple queda resumido en el veredicto.
     const items = c.items.filter((it) => it.status !== 'ok').map((it) => `<li class="it-${it.status}"><span class="ic" aria-hidden="true">${ICON[it.status]}</span>${esc(it.text)}</li>`).join('');
     return `<article class="card st-${c.status}${extra ? ' extra' : ''}">
@@ -203,8 +203,7 @@
 
   function renderPoetica(lines) {
     const r = Poetica.analyze(lines.map((l) => l.text));
-    const seasons = r ? r.criteria[0].seasons : [];
-    Tema.aplicar(seasons.length === 1 ? seasons[0].season : null);
+    Tema.aplicar(r ? r.criteria[0].season : null);
     const pill = $('#poetica-score');
     if (!r) {
       $('#poetica').innerHTML = '<p class="muted">Aparecerá al escribir.</p>';

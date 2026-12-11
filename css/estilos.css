@@ -139,6 +139,7 @@ button.lig:hover { background: var(--bad-bg); }
 .it-bad .ic { background: var(--bad); }
 .it-info .ic { background: var(--ink-soft); font-style: italic; }
 .chip { display: inline-block; font-size: .85rem; padding: 0 .5rem; border-radius: 999px; border: 1px solid var(--line); background: var(--card); line-height: 1.6; }
+.chip.pista { border-style: dashed; background: transparent; color: var(--ink-soft); }
 .season { display: inline-block; font-size: .8rem; font-weight: 700; padding: 0 .55rem; border-radius: 999px; color: #fff; background: var(--ink-soft); line-height: 1.7; }
 .s-primavera { background: #c25b85; }
 .s-verano { background: #c27c12; }
