@@ -1,0 +1,33 @@
+# Despliegue en el servidor: /home/crixodia/haiku/docker-compose.yml
+#
+#   cd ~/haiku && sudo docker compose pull && sudo docker compose up -d
+#
+# Usa la imagen que publica GitHub Actions en Docker Hub; no hace falta el código fuente.
+# La base de datos vive junto a este archivo, en ./data (montada en /data del contenedor).
+# El contenedor corre como «node» (uid 1000), el mismo uid que el dueño de ./data.
+# cloudflared llega por la red «frontend» a http://haiku:5173 (haiku.crixodia.com).
+services:
+  haiku:
+    image: crixodia/haikus:latest
+    container_name: haiku
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      - TZ=America/Guayaquil
+    ports:
+      - "5173:5173"
+    volumes:
+      - "./data:/data:Z"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - frontend
+
+networks:
+  frontend:
+    external: true
