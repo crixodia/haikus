@@ -30,6 +30,21 @@ docker run -p 5173:5173 -v haikus-datos:/data haikus
 - `GET /api/salud` alimenta el `HEALTHCHECK`, y el servidor atiende `SIGTERM` para cerrar la base de datos limpiamente en `docker stop`.
 - Variables: `PORT` (5173), `HOST` (todas las interfaces), `HAIKU_DB` (`/data/haikus.db`).
 
+### Publicación automática en Docker Hub
+
+El workflow [`.github/workflows/docker.yml`](.github/workflows/docker.yml) construye la imagen (con las pruebas) para `linux/amd64` y `linux/arm64`:
+
+- **Push a `main`**: publica `USUARIO/haikus:latest` y `USUARIO/haikus:sha-xxxxxxx`.
+- **Etiqueta `vX.Y.Z`**: publica además `X.Y.Z` y `X.Y`.
+- **Pull request**: sólo construye y prueba; no publica.
+
+Necesita, en *Settings → Secrets and variables → Actions* del repositorio:
+
+- Variable `DOCKERHUB_USERNAME`: el usuario de Docker Hub.
+- Secreto `DOCKERHUB_TOKEN`: un token de acceso de Docker Hub con permiso *Read & Write*.
+
+Sin ellos, el workflow construye y prueba la imagen pero no la sube.
+
 ## Qué comprueba
 
 **Métrica** — `js/silabas.js`

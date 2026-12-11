@@ -1,0 +1,97 @@
+# Construye la imagen (las pruebas corren dentro del Dockerfile) y la publica en Docker Hub.
+#
+# Configuración en GitHub → Settings → Secrets and variables → Actions:
+#   - Variable DOCKERHUB_USERNAME: tu usuario de Docker Hub.
+#   - Secreto  DOCKERHUB_TOKEN:    un token de acceso de Docker Hub con permiso Read & Write.
+# Sin ellos, el workflow construye y prueba la imagen pero no la sube.
+
+name: Imagen Docker
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGEN: haikus
+
+jobs:
+  imagen:
+    name: Construir y publicar
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v5
+
+      - name: Comprobar credenciales de Docker Hub
+        id: cred
+        env:
+          USUARIO: ${{ vars.DOCKERHUB_USERNAME }}
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$USUARIO" ] && [ -n "$TOKEN" ] && [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "publicar=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publicar=false" >> "$GITHUB_OUTPUT"
+            if [ "${{ github.event_name }}" != "pull_request" ]; then
+              echo "::warning title=Imagen no publicada::Falta la variable DOCKERHUB_USERNAME o el secreto DOCKERHUB_TOKEN. Se construye y se prueba, pero no se sube."
+            fi
+          fi
+
+      - name: Preparar emulación multiplataforma
+        uses: docker/setup-qemu-action@v3
+
+      - name: Preparar Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Entrar en Docker Hub
+        if: steps.cred.outputs.publicar == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Calcular etiquetas
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ vars.DOCKERHUB_USERNAME || 'local' }}/${{ env.IMAGEN }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+          labels: |
+            org.opencontainers.image.title=Comprobador y galería de haikus
+            org.opencontainers.image.description=Comprobador de haikus en español y galería con SQLite
+
+      - name: Construir (con pruebas) y publicar
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: ${{ steps.cred.outputs.publicar == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Resumen
+        if: steps.cred.outputs.publicar == 'true'
+        run: |
+          {
+            echo "### Imagen publicada en Docker Hub"
+            echo '```'
+            echo "${{ steps.meta.outputs.tags }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

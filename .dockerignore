@@ -8,4 +8,5 @@ data/*.db-*
 Dockerfile
 compose.yaml
 .dockerignore
+.github
 README.md
