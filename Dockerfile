@@ -11,7 +11,7 @@ FROM node:${NODE_VERSION}-alpine AS base
 WORKDIR /app
 ENV NODE_ENV=production \
     NODE_OPTIONS=--disable-warning=ExperimentalWarning
-COPY package.json server.js index.html galeria.html ./
+COPY package.json server.js index.html galeria.html favicon.svg ./
 COPY css ./css
 COPY js ./js
 COPY data/semilla.js ./data/semilla.js

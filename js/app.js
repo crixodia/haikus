@@ -128,17 +128,66 @@
   const btnGuardar = $('#guardar'), msgGuardar = $('#guardar-msg');
   const conServidor = /^https?:$/.test(location.protocol);
 
+  // Cloudflare Turnstile: si el servidor publica una clave, cada guardado lleva un token anti-bots.
+  const metaTs = document.querySelector('meta[name="turnstile-sitekey"]');
+  const sitekey = metaTs ? metaTs.content : '';
+  let tsCarga = null, tsWidget = null, tsEspera = null;
+
+  function cargarTurnstile() {
+    if (!tsCarga) {
+      tsCarga = new Promise((ok, mal) => {
+        window.alCargarTurnstile = ok;
+        const sc = document.createElement('script');
+        sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=alCargarTurnstile';
+        sc.async = true;
+        sc.onerror = () => { tsCarga = null; mal(new Error('No se pudo cargar Turnstile')); };
+        document.head.appendChild(sc);
+      });
+    }
+    return tsCarga;
+  }
+
+  async function tokenTurnstile() {
+    if (!sitekey) return undefined;
+    await cargarTurnstile();
+    return new Promise((ok, mal) => {
+      tsEspera = { ok, mal };
+      if (tsWidget === null) {
+        tsWidget = window.turnstile.render('#turnstile', {
+          sitekey, action: 'guardar', execution: 'execute', appearance: 'interaction-only', language: 'es',
+          callback: (t) => tsEspera && tsEspera.ok(t),
+          'error-callback': () => tsEspera && tsEspera.mal(new Error('Turnstile')),
+          'timeout-callback': () => tsEspera && tsEspera.mal(new Error('Turnstile'))
+        });
+      } else {
+        window.turnstile.reset(tsWidget);
+      }
+      window.turnstile.execute(tsWidget);
+    });
+  }
+
   function syncGuardar() {
     const ok = conServidor && Evaluar.evaluar(ta.value).ok;
     btnGuardar.hidden = !ok;
     msgGuardar.innerHTML = '';
+    if (ok && sitekey) cargarTurnstile().catch(() => {});
   }
 
   btnGuardar.addEventListener('click', async () => {
     btnGuardar.disabled = true;
+    let turnstile;
     try {
+      msgGuardar.textContent = sitekey ? 'Comprobando que eres una persona…' : '';
+      turnstile = await tokenTurnstile();
+    } catch (e) {
+      msgGuardar.textContent = 'No se pudo completar la verificación anti-bots. Inténtalo de nuevo.';
+      btnGuardar.disabled = false;
+      return;
+    }
+    try {
+      msgGuardar.textContent = '';
       const res = await fetch('/api/haikus', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: ta.value })
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto: ta.value, turnstile })
       });
       const body = await res.json();
       if (res.status === 201) msgGuardar.innerHTML = 'Guardado. <a href="galeria.html">Ver la galería</a>';

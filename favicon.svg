@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Haikus</title>
+  <!-- Sello bermellón con tres trazos de 5, 7 y 5 -->
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#b8432f"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="#8f2f1f" stroke-width="2"/>
+  <g fill="#fffdf8">
+    <rect x="17" y="17" width="25" height="7" rx="3.5"/>
+    <rect x="12" y="28.5" width="40" height="7" rx="3.5"/>
+    <rect x="22" y="40" width="25" height="7" rx="3.5"/>
+  </g>
+</svg>

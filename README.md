@@ -28,7 +28,7 @@ docker run -p 5173:5173 -v haikus-datos:/data haikus
 - Las pruebas se ejecutan durante la construcción: si fallan, no se genera la imagen.
 - La base de datos vive en el volumen `/data`, así que sobrevive a recrear el contenedor; la primera vez se siembra con `data/semilla.js` (salvo con `HAIKU_SEMILLA=0`).
 - `GET /api/salud` alimenta el `HEALTHCHECK`, y el servidor atiende `SIGTERM` para cerrar la base de datos limpiamente en `docker stop`.
-- Variables: `PORT` (5173), `HOST` (todas las interfaces), `HAIKU_DB` (`/data/haikus.db`), `HAIKU_SEMILLA` (`0` para empezar con la galería vacía).
+- Variables: `PORT` (5173), `HOST` (todas las interfaces), `HAIKU_DB` (`/data/haikus.db`), `HAIKU_SEMILLA` (`0` para empezar con la galería vacía), `SITIO_URL` (URL pública para canonical y sitemap), `TURNSTILE_SITEKEY` y `TURNSTILE_SECRET` (exigir Cloudflare Turnstile al guardar).
 
 ### Publicación automática en Docker Hub
 
@@ -75,6 +75,13 @@ Son heurísticas: aciertan en los casos claros y pueden equivocarse en los ambig
 - Por defecto se carga con los haikus originales de `data/semilla.js` (validados uno a uno). Con `HAIKU_SEMILLA=0` la galería empieza vacía, como en `deploy/docker-compose.yml`.
 
 **Compresión**: no se comprime. Un haiku ocupa unos 55 bytes; deflate y brotli lo agrandan (56-61 B) y con un diccionario sólo se ahorran 5-8 bytes, a cambio de perder el índice de búsqueda.
+
+**Protección anti-bots**:
+- Guardar un haiku exige un token de Cloudflare Turnstile cuando el servidor tiene `TURNSTILE_SECRET` (sin él, en desarrollo, no se pide).
+- Límites por IP (tomada de `CF-Connecting-IP`): 5 envíos cada 10 min, 60 haikus nuevos por hora en total y 120 lecturas de la API por minuto. Al superarlos responde 429 con `Retry-After`.
+- `robots.txt` cierra `/api/` y veta los rastreadores de IA conocidos; en Cloudflare, reglas WAF bloquean esos rastreadores y piden un desafío a los clientes que no son bots verificados.
+
+**SEO**: título y descripción por página, `canonical`, Open Graph, datos estructurados (JSON-LD), `favicon.svg`, `robots.txt` y `sitemap.xml` generados por el servidor, y la primera página de la galería ya renderizada en el HTML para los buscadores.
 
 **API**: `GET /api/haikus?q=&estacion=&corte=&contraste=&sentido=&recurso=&pagina=&por=` y `POST /api/haikus {"texto": "..."}` (201 creado, 409 repetido, 422 no cumple).
 

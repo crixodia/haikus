@@ -6,6 +6,10 @@
 # La base de datos vive junto a este archivo, en ./data (montada en /data del contenedor).
 # El contenedor corre como «node» (uid 1000), el mismo uid que el dueño de ./data.
 # cloudflared llega por la red «frontend» a http://haiku:5173 (haiku.crixodia.com).
+#
+# Claves de Cloudflare Turnstile en ./.env (no se suben al repositorio):
+#   TURNSTILE_SITEKEY=…
+#   TURNSTILE_SECRET=…
 services:
   haiku:
     image: crixodia/haikus:latest
@@ -15,6 +19,10 @@ services:
     environment:
       - TZ=America/Guayaquil
       - HAIKU_SEMILLA=0   # galería vacía: sin los haikus de ejemplo
+      - SITIO_URL=https://haiku.crixodia.com
+    env_file:
+      - path: .env
+        required: false
     ports:
       - "5173:5173"
     volumes:

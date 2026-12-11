@@ -312,3 +312,11 @@ body[data-season="ano-nuevo"] #ambiente .p {
 .paginas button[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 700; }
 .paginas button:disabled { opacity: .35; cursor: default; }
 .hueco { color: var(--ink-soft); padding: 0 .2rem; }
+
+.turnstile:empty { display: none; }
+.turnstile { flex-basis: 100%; margin-top: .5rem; }
+.paginas a, .paginas > span[aria-current] {
+  display: inline-grid; place-items: center; min-width: 2.2rem; height: 2.2rem; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--ink); background: var(--card); text-decoration: none; font-size: .9rem;
+}
+.paginas > span[aria-current] { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 700; }

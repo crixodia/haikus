@@ -3,7 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Comprobador de haikus</title>
+  <title>Comprobador de haikus en español · sílabas 5-7-5, sinalefas y kigo</title>
+  <meta name="description" content="Escribe un haiku y comprueba al instante la métrica 5-7-5 con sinalefas, diptongos e hiatos, y si tiene estación (kigo), corte e imagen concreta. Gratis y sin registro.">
+  <link rel="canonical" href="%SITIO%/">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#b8432f">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://challenges.cloudflare.com">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Haikus en español">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:title" content="Comprobador de haikus en español">
+  <meta property="og:description" content="Escribe un haiku y comprueba al instante la métrica 5-7-5 con sinalefas, diptongos e hiatos, y si tiene estación (kigo), corte e imagen concreta. Gratis y sin registro.">
+  <meta property="og:url" content="%SITIO%/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Comprobador de haikus en español">
+  <meta name="twitter:description" content="Escribe un haiku y comprueba al instante la métrica 5-7-5 con sinalefas, diptongos e hiatos, y si tiene estación (kigo), corte e imagen concreta. Gratis y sin registro.">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "WebApplication", "name": "Comprobador de haikus",
+   "url": "%SITIO%/", "inLanguage": "es", "applicationCategory": "EducationalApplication",
+   "operatingSystem": "Cualquiera (navegador web)", "isAccessibleForFree": true,
+   "description": "Escribe un haiku y comprueba al instante la métrica 5-7-5 con sinalefas, diptongos e hiatos, y si tiene estación (kigo), corte e imagen concreta. Gratis y sin registro.",
+   "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}
+  </script>
   <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
@@ -40,6 +62,7 @@
         <span id="poetica-score" class="score-pill"></span>
         <button type="button" id="guardar" class="btn-guardar" hidden>Guardar en la galería</button>
         <span id="guardar-msg" class="guardar-msg" aria-live="polite"></span>
+        <div id="turnstile" class="turnstile"></div>
       </div>
       <div id="poetica" class="cards" aria-live="polite"></div>
     </section>
